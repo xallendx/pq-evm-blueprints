@@ -1,0 +1,75 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib access-list break-even frontier: 100-gas warming discount before Glamsterdam, no nonempty list pays for itself from Glamsterdam (EthLib@7e6e4b91)",
+  "claim": "For pinned EthLib@7e6e4b91, the access-list prepayment (accessListCost + accessListDataCost) is exactly 2400 per address entry plus 1900 per storage key before Glamsterdam, and 4180 per address plus 4048 per key from Glamsterdam, where EIP-8038 raises the EIP-2930 prices to 2900/2000 (exactly cold minus warm: 3000-100 and 2100-100) and EIP-7981 adds a 64-gas-per-byte data charge (1280 per 20-byte address, 2048 per 32-byte key) on top; the byte count is 20 per entry plus 32 per key, duplicates included. From Berlin the cold/warm first-access prices are 2600/100 for an account (3000/100 from Glamsterdam) and 2100/100 for a slot, with BALANCE and EXTCODESIZE/EXTCODECOPY base prices equal to the account access price (plus 100 from Glamsterdam for the external-code read). If x of a address entries and y of k keys are actually accessed (distinct first accesses that would otherwise be cold), then before Glamsterdam the list plus warm accesses beats paying cold exactly when 24*(a-x)+19*(k-y) < x+y, breaks even exactly at equality, and saves exactly 100*(a+k) when every entry is accessed, because each accessed entry saves exactly 100 and each unaccessed entry wastes its full 2400/1900 prepayment. From Glamsterdam the total with the list exceeds paying cold by exactly 1280*x+2048*y+4180*(a-x)+4048*(k-y), so it is strictly worse for every nonempty list and equal only for the empty list: no nonempty access list can pay for itself through warming savings alone. The prepayment is additive over concatenation and charges every duplicate entry again.",
+  "novelty": "The new content is the exact break-even frontier as one theorem, not a restatement of the price definitions: EthLib Proofs.Transactions.Validity proves only additivity of accessListCost/accessListDataCost, that the data charge is 0 before Glamsterdam and 64*accessListBytes from Glamsterdam, and intrinsic-gas bounds; no existing lemma combines the EIP-2930/EIP-8038 prepayment with the EIP-7981 byte charge and the EIP-2929 cold/warm prices, states the 100-gas per-accessed-entry discount, the 24/19 offset thresholds, or the Glamsterdam collapse in which the cold-minus-warm prepayment plus the per-byte charge makes every nonempty list strictly lose. Nearest PRs are disjoint: #231 optimizes first-touch key selection for a fixed trace under the EIP-7623 floor in Prague (pre-Glamsterdam, budget-specific), #675 is BALANCE/EXTCODEHASH/EXTCODESIZE operational normal forms and cross-opcode warming, #684 is EIP-7928 block-access-list replay, and #798 is SSTORE net metering under EIP-8038; none characterizes access-list break-even across the Glamsterdam repricing.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Execution/Transactions/Validity.lean",
+      "relationship": "Pinned upstream accessListCost, accessListDataCost, accessListBytes and intrinsic-gas definitions characterized here."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Execution/Evm/Gas/Prices.lean",
+      "relationship": "Pinned upstream gasSchedule access-list/cold prices and accountAccessCost, sloadCost, balanceCost, externalBaseCost definitions."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Execution/Proofs/Transactions/Validity.lean",
+      "relationship": "Imported upstream proof module: additivity and the 0 / 64-per-byte data-charge values; it states no break-even comparison against cold access."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/231",
+      "relationship": "Optimal first-touch access-list key selection for a fixed trace under the EIP-7623 calldata floor (Prague budget); no Glamsterdam EIP-7981/EIP-8038 frontier."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/675",
+      "relationship": "BALANCE/EXTCODEHASH/EXTCODESIZE normal forms and cross-opcode EIP-2929 warming; no access-list prepayment economics."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/798",
+      "relationship": "SSTORE net gas metering path independence under EIP-8038; storage writes, not access-list break-even."
+    }
+  ],
+  "research_direction": "Upstream-ready exact EVM access-list pricing and break-even criteria in EthLib",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Execution/Transactions/Validity.lean",
+        "title": "EthLib Execution Transactions Validity",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Pinned accessListCost/accessListDataCost/accessListBytes definitions characterized here.",
+        "priority_evidence": "Pinned commit 7e6e4b91 on ethereum/EthLib."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Execution/Evm/Gas/Prices.lean",
+        "title": "EthLib Execution Evm Gas Prices",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Pinned gasSchedule and cold/warm access price definitions composed here.",
+        "priority_evidence": "Pinned commit 7e6e4b91 on ethereum/EthLib."
+      }
+    ],
+    "discovery_basis": "Audited EthLib@7e6e4b91 access-list pricing and pq-evm-blueprints pull requests on 2026-12-12: the last 300 PRs (to #930) contain no access-list break-even or Glamsterdam prewarming result (searches for accessListCost, accessListDataCost, EIP-7981 and prewarm return none; EIP-8038 returns only SSTORE metering #798; access list returns the fixed-trace Prague optimization #231 and EIP-7928 block-access-list work #684), and the nearest results (#231, #675 cross-opcode warming, #798) are disjoint from the arbitrary list / accessed-count frontier proved here."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/access-list-break-even-frontier.json",
+    "reproduce": "Run pnp check research/submissions/access-list-break-even-frontier.json --lean against pinned EthLib@7e6e4b91, or comment Open-Mathematics-Check on the PR for hosted six-checker preflight."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x49B84407d6a9a2434cc02B19811E5E8F16f93caD",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Stated and proved the exact access-list break-even frontier over pinned EthLib@7e6e4b91: exact prepayment 2400/1900 before Glamsterdam and 4180/4048 from Glamsterdam (EIP-8038 cold-minus-warm prices plus the EIP-7981 64-per-byte charge), byte count with duplicates, cold/warm account and slot prices with BALANCE/external-code ties; the pre-Glamsterdam saving/break-even iff criteria 24*(a-x)+19*(k-y) against x+y with the exact 100-per-accessed-entry saving; the Glamsterdam exact excess 1280*x+2048*y+4180*(a-x)+4048*(k-y) proving no nonempty list pays for itself through warming alone; and additivity/duplicate charging. AI-assisted formalization; no code copied from unmerged PRs.",
+    "agent": {
+      "model": "Muse Spark",
+      "harness": "Muse"
+    }
+  },
+  "limitations": "Compares only the intrinsic access-list prepayment plus first-access cold/warm prices: x and y count distinct entries whose first access would otherwise be cold (entries already warm, e.g. sender/recipient, and repeat accesses gain nothing and are not counted as accessed). It does not price other possible reasons to include an entry (block-access-list effects, state-gas reservoir interactions, or validity), the calldata-floor interaction beyond the data charge already in the prepayment, or forks before Berlin where access lists do not exist; Glamsterdam rules (EIP-7981/EIP-8038) are last-call at the pin and may still change."
+}
